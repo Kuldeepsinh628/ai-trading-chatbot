@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trade Intelligence Terminal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body class="bg-gray-50 text-gray-800">
+  <header class="bg-slate-900 text-white shadow">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 bg-emerald-500 rounded-full flex items-center justify-center font-bold">T</div>
+        <h1 class="text-xl font-semibold tracking-tight">Trade Intelligence Terminal</h1>
+      </div>
+      <div class="text-sm text-slate-300" id="connection-status">Offline</div>
+    </div>
+    <nav class="max-w-7xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto" id="tabs">
+      <button data-tab="dashboard" class="tab-btn active">Dashboard</button>
+      <button data-tab="realtime" class="tab-btn">Real-Time</button>
+      <button data-tab="risk" class="tab-btn">Risk & Size</button>
+      <button data-tab="backtest" class="tab-btn">Backtest</button>
+      <button data-tab="journal" class="tab-btn">Journal</button>
+      <button data-tab="plan" class="tab-btn">Plan</button>
+      <button data-tab="scanner" class="tab-btn">Scanner</button>
+      <button data-tab="alerts" class="tab-btn">Alerts</button>
+    </nav>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6">
+    <section id="dashboard" class="tab-content">
+      <div class="card mb-4">
+        <div class="flex flex-wrap gap-3 items-end">
+          <div class="w-40">
+            <label>Symbol</label>
+            <input id="symbol" type="text" value="AAPL" class="input" />
+          </div>
+          <div class="w-32">
+            <label>Provider</label>
+            <select id="provider" class="input">
+              <option value="yfinance">yfinance</option>
+              <option value="coinbase">coinbase</option>
+              <option value="mock">mock</option>
+            </select>
+          </div>
+          <div class="w-28">
+            <label>Interval</label>
+            <select id="interval" class="input">
+              <option value="1m">1m</option>
+              <option value="5m">5m</option>
+              <option value="15m">15m</option>
+              <option value="1h">1h</option>
+              <option value="1d" selected>1d</option>
+              <option value="1wk">1wk</option>
+              <option value="1mo">1mo</option>
+            </select>
+          </div>
+          <div class="w-28">
+            <label>Period</label>
+            <select id="period" class="input">
+              <option value="1d">1d</option>
+              <option value="5d">5d</option>
+              <option value="1mo">1mo</option>
+              <option value="3mo" selected>3mo</option>
+              <option value="6mo">6mo</option>
+              <option value="1y">1y</option>
+              <option value="2y">2y</option>
+              <option value="5y">5y</option>
+            </select>
+          </div>
+          <button id="analyze-btn" class="btn-primary">Analyze</button>
+          <button id="add-watchlist-btn" class="btn-secondary">+ Watchlist</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+        <div class="lg:col-span-2 card">
+          <div class="flex justify-between items-center mb-2">
+            <h2 class="font-semibold">Chart</h2>
+            <span id="last-price" class="text-lg font-bold text-slate-700">--</span>
+          </div>
+          <div id="chart" class="h-96 w-full"></div>
+        </div>
+        <div class="card">
+          <h2 class="font-semibold mb-2">Composite Score</h2>
+          <div id="score-ring" class="text-center py-6">
+            <div class="text-5xl font-bold" id="composite-score">--</div>
+            <div class="text-sm text-gray-500 mt-1" id="recommendation">--</div>
+          </div>
+          <div class="space-y-2 text-sm" id="score-breakdown"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="card">
+          <h2 class="font-semibold mb-2">Technical Indicators</h2>
+          <div id="indicators" class="grid grid-cols-2 gap-2 text-sm"></div>
+        </div>
+        <div class="card">
+          <h2 class="font-semibold mb-2">Regime & Patterns</h2>
+          <div id="regime" class="text-sm space-y-2"></div>
+          <div id="patterns" class="text-sm mt-3 space-y-1"></div>
+        </div>
+        <div class="card">
+          <h2 class="font-semibold mb-2">Futuristic / AI</h2>
+          <div id="advanced" class="text-sm space-y-2"></div>
+        </div>
+      </div>
+
+      <div class="card mt-4">
+        <h2 class="font-semibold mb-2">News & Sentiment</h2>
+        <div id="news" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <section id="realtime" class="tab-content hidden">
+      <div class="card mb-4">
+        <div class="flex flex-wrap gap-3 items-end">
+          <div class="w-48">
+            <label>Symbol</label>
+            <input id="rt-symbol" type="text" value="BTC-USD" class="input" />
+          </div>
+          <div class="w-32">
+            <label>Provider</label>
+            <select id="rt-provider" class="input">
+              <option value="yfinance">yfinance</option>
+              <option value="coinbase" selected>coinbase</option>
+            </select>
+          </div>
+          <button id="rt-subscribe" class="btn-primary">Subscribe</button>
+          <button id="rt-unsubscribe" class="btn-secondary">Unsubscribe</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="card">
+          <h2 class="font-semibold mb-2">Live Ticker</h2>
+          <div id="rt-feed" class="h-64 overflow-y-auto space-y-1 text-sm font-mono"></div>
+        </div>
+        <div class="card">
+          <h2 class="font-semibold mb-2">Watchlist</h2>
+          <div id="watchlist" class="space-y-2"></div>
+        </div>
+      </div>
+      <div class="card mt-4">
+        <h2 class="font-semibold mb-2">WebSocket Log</h2>
+        <div id="ws-log" class="h-32 overflow-y-auto text-xs font-mono text-gray-600"></div>
+      </div>
+    </section>
+
+    <section id="risk" class="tab-content hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card">
+          <h2 class="font-semibold mb-3">Position Sizing</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <input id="ps-account" type="number" value="100000" class="input" placeholder="Account" />
+            <input id="ps-risk" type="number" value="1" step="0.1" class="input" placeholder="Risk %" />
+            <input id="ps-entry" type="number" value="100" class="input" placeholder="Entry" />
+            <input id="ps-stop" type="number" value="95" class="input" placeholder="Stop" />
+            <input id="ps-target" type="number" value="110" class="input" placeholder="Target" />
+            <input id="ps-atr" type="number" class="input" placeholder="ATR (optional)" />
+            <select id="ps-method" class="input">
+              <option value="percent_risk">Percent Risk</option>
+              <option value="atr">ATR</option>
+              <option value="fixed_fractional">Fixed Fractional</option>
+              <option value="kelly">Kelly</option>
+              <option value="volatility_target">Volatility Target</option>
+            </select>
+            <button id="ps-calc" class="btn-primary">Calculate</button>
+          </div>
+          <div id="ps-result" class="mt-4 text-sm space-y-1"></div>
+        </div>
+        <div class="card">
+          <h2 class="font-semibold mb-3">Risk of Ruin (Monte Carlo)</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <input id="rc-account" type="number" value="100000" class="input" placeholder="Account" />
+            <input id="rc-win" type="number" value="0.5" step="0.05" class="input" placeholder="Win rate" />
+            <input id="rc-avg-win" type="number" value="2" class="input" placeholder="Avg R win" />
+            <input id="rc-avg-loss" type="number" value="1" class="input" placeholder="Avg R loss" />
+            <input id="rc-risk" type="number" value="1" step="0.1" class="input" placeholder="Risk %" />
+            <button id="rc-calc" class="btn-primary">Run Simulation</button>
+          </div>
+          <div id="rc-result" class="mt-4 text-sm space-y-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="backtest" class="tab-content hidden">
+      <div class="card mb-4">
+        <div class="flex flex-wrap gap-3 items-end">
+          <input id="bt-symbol" type="text" value="AAPL" class="input w-32" placeholder="Symbol" />
+          <select id="bt-strategy" class="input w-40">
+            <option value="trend">Trend Following</option>
+            <option value="breakout">Breakout</option>
+            <option value="mean_reversion">Mean Reversion</option>
+            <option value="macd">MACD</option>
+            <option value="buy_and_hold">Buy & Hold</option>
+          </select>
+          <select id="bt-interval" class="input w-28">
+            <option value="1d" selected>1d</option>
+            <option value="1h">1h</option>
+            <option value="1wk">1wk</option>
+          </select>
+          <select id="bt-period" class="input w-28">
+            <option value="1y" selected>1y</option>
+            <option value="2y">2y</option>
+            <option value="5y">5y</option>
+          </select>
+          <input id="bt-cash" type="number" value="100000" class="input w-32" placeholder="Cash" />
+          <input id="bt-risk" type="number" value="1" step="0.1" class="input w-24" placeholder="Risk%" />
+          <input id="bt-atr" type="number" value="1.5" step="0.1" class="input w-24" placeholder="Stop ATR" />
+          <button id="bt-run" class="btn-primary">Run Backtest</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 card">
+          <h2 class="font-semibold mb-2">Equity Curve</h2>
+          <div id="bt-chart" class="h-72"></div>
+        </div>
+        <div class="card">
+          <h2 class="font-semibold mb-2">Metrics</h2>
+          <div id="bt-metrics" class="text-sm space-y-1"></div>
+        </div>
+      </div>
+      <div class="card mt-4">
+        <h2 class="font-semibold mb-2">Trades</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-gray-100">
+              <tr><th>Entry</th><th>Exit</th><th>Side</th><th>PnL</th><th>Return%</th></tr>
+            </thead>
+            <tbody id="bt-trades" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="journal" class="tab-content hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card">
+          <h2 class="font-semibold mb-3">Add Trade</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <input id="j-symbol" type="text" class="input" placeholder="Symbol" />
+            <select id="j-direction" class="input"><option value="long">Long</option><option value="short">Short</option></select>
+            <input id="j-entry" type="number" class="input" placeholder="Entry" />
+            <input id="j-exit" type="number" class="input" placeholder="Exit" />
+            <input id="j-stop" type="number" class="input" placeholder="Stop" />
+            <input id="j-target" type="number" class="input" placeholder="Target" />
+            <input id="j-qty" type="number" class="input" placeholder="Qty" />
+            <input id="j-pnl" type="number" class="input" placeholder="PnL" />
+            <input id="j-r" type="number" class="input" placeholder="R Multiple" />
+            <input id="j-emotion" type="text" class="input" placeholder="Emotional state" />
+            <label class="col-span-2 flex items-center gap-2"><input id="j-discipline" type="checkbox" class="checkbox" /> Followed plan / discipline</label>
+            <input id="j-setup" type="text" class="input col-span-2" placeholder="Setup" />
+            <textarea id="j-lessons" class="input col-span-2" rows="2" placeholder="Lessons"></textarea>
+            <button id="j-add" class="btn-primary col-span-2">Add Entry</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2 class="font-semibold mb-3">Stats</h2>
+          <div id="j-stats" class="text-sm space-y-1"></div>
+        </div>
+      </div>
+      <div class="card mt-4">
+        <h2 class="font-semibold mb-2">Entries</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-gray-100">
+              <tr><th>Date</th><th>Symbol</th><th>Side</th><th>PnL</th><th>R</th><th>Discipline</th><th></th></tr>
+            </thead>
+            <tbody id="j-entries" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="plan" class="tab-content hidden">
+      <div class="card">
+        <h2 class="font-semibold mb-3">Trading Plan</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <input id="p-risk" type="number" step="0.1" class="input" placeholder="Max risk per trade %" />
+          <input id="p-heat" type="number" step="0.1" class="input" placeholder="Max portfolio heat %" />
+          <input id="p-positions" type="number" class="input" placeholder="Max positions" />
+          <input id="p-daily" type="number" step="0.1" class="input" placeholder="Daily loss limit %" />
+          <input id="p-weekly" type="number" step="0.1" class="input" placeholder="Weekly loss limit %" />
+          <textarea id="p-goal" class="input" rows="2" placeholder="Goal"></textarea>
+          <textarea id="p-rules" class="input" rows="4" placeholder="Rules"></textarea>
+          <textarea id="p-strategies" class="input" rows="4" placeholder="Strategies"></textarea>
+          <button id="p-save" class="btn-primary md:col-span-2">Save Plan</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="scanner" class="tab-content hidden">
+      <div class="card mb-4">
+        <div class="flex flex-wrap gap-3 items-end">
+          <input id="scan-symbols" type="text" value="AAPL,MSFT,GOOGL,AMZN,TSLA,NVDA,META" class="input w-96" placeholder="Comma-separated symbols" />
+          <select id="scan-provider" class="input w-32">
+            <option value="yfinance">yfinance</option>
+            <option value="coinbase">coinbase</option>
+          </select>
+          <button id="scan-run" class="btn-primary">Scan</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-gray-100">
+              <tr><th>Symbol</th><th>Price</th><th>Score</th><th>Regime</th><th>Recommendation</th></tr>
+            </thead>
+            <tbody id="scan-results" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="alerts" class="tab-content hidden">
+      <div class="card mb-4">
+        <div class="flex flex-wrap gap-3 items-end">
+          <input id="al-symbol" type="text" class="input w-32" placeholder="Symbol" />
+          <select id="al-provider" class="input w-32"><option value="yfinance">yfinance</option><option value="coinbase">coinbase</option></select>
+          <select id="al-condition" class="input w-32"><option value="above">above</option><option value="below">below</option></select>
+          <input id="al-price" type="number" class="input w-32" placeholder="Price" />
+          <button id="al-add" class="btn-primary">Add Alert</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2 class="font-semibold mb-2">Active Alerts</h2>
+        <div id="alert-list" class="space-y-2"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
