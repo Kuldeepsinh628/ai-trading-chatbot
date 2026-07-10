@@ -1,3 +1,4 @@
+import math
 import warnings
 from datetime import datetime
 
@@ -19,7 +20,15 @@ warnings.filterwarnings("ignore")
 def _fetch_info(symbol: str) -> dict | None:
     try:
         info = yf.Ticker(symbol).info or {}
-        return {k: v for k, v in info.items() if v is not None}
+        cleaned = {}
+        for k, v in info.items():
+            if v is None:
+                continue
+            if isinstance(v, float):
+                if not math.isfinite(v):
+                    continue
+            cleaned[k] = v
+        return cleaned
     except Exception:
         return None
 

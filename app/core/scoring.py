@@ -85,16 +85,16 @@ def _score_growth(info: dict | None) -> float:
         return 50.0
     score = 50.0
     eg = info.get("earningsGrowth")
-    if eg is not None:
+    if eg is not None and not pd.isna(eg):
         score += min(25, max(-25, eg * 100))
     rg = info.get("revenueGrowth")
-    if rg is not None:
+    if rg is not None and not pd.isna(rg):
         score += min(15, max(-15, rg * 100))
     roe = info.get("returnOnEquity")
-    if roe is not None:
+    if roe is not None and not pd.isna(roe):
         score += min(10, max(-10, roe * 100))
     pe = info.get("trailingPE")
-    if pe is not None and pe > 0:
+    if pe is not None and pe > 0 and not pd.isna(pe):
         score += min(10, max(-10, (20 - pe) / 2))
     return _normalize(score, 0, 100)
 

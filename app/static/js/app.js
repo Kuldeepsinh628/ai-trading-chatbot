@@ -206,7 +206,7 @@ async function calculatePosition() {
   };
   try {
     const res = await getJSON('/api/position-size', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-    setHTML('ps-result', Object.entries(res).map(([k, v]) => `<div class="flex justify-between"><span class="text-gray-500">${k.replace(/_/g, ' ')}</span><span class="font-semibold">${fmt(v, v % 1 === 0 ? 0 : 2)}</span></div>`).join('') + `<div class="mt-2 text-gray-500 text-xs">${res.notes}</div>`);
+    setHTML('ps-result', Object.entries(res).filter(([k]) => k !== 'notes').map(([k, v]) => `<div class="flex justify-between"><span class="text-gray-500">${k.replace(/_/g, ' ')}</span><span class="font-semibold">${fmt(v, v % 1 === 0 ? 0 : 2)}</span></div>`).join('') + `<div class="mt-2 text-gray-500 text-xs">${res.notes}</div>`);
   } catch (e) { alert(e.message); }
 }
 

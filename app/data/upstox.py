@@ -117,9 +117,27 @@ class UpstoxProvider(DataProvider):
         end = now
         return start.strftime("%Y-%m-%d"), end.strftime("%Y-%m-%d")
 
+    def _yf_fallback(self, symbol: str, method: str, *args, **kwargs):
+        """Try yfinance with the original symbol, then .NS if it fails."""
+        for sym in [symbol, self._yf_symbol(symbol)]:
+            try:
+                if method == "ohlcv":
+                    return self._fallback.fetch_ohlcv(sym, *args, **kwargs)
+                if method == "quote":
+                    q = self._fallback.fetch_quote(sym)
+                    q["symbol"] = symbol.upper()
+                    return q
+                if method == "search":
+                    res = self._fallback.search(sym)
+                    if res:
+                        return res
+            except Exception:
+                continue
+        raise ValueError(f"No data for {symbol} via fallback")
+
     def fetch_ohlcv(self, symbol: str, interval: str, period: str) -> pd.DataFrame:
         if not self._ensure_client():
-            return self._fallback.fetch_ohlcv(self._yf_symbol(symbol), interval, period)
+            return self._yf_fallback(symbol, "ohlcv", interval, period)
 
         instrument_key = self._resolve_instrument(symbol)
         if not instrument_key:
@@ -162,9 +180,7 @@ class UpstoxProvider(DataProvider):
 
     def fetch_quote(self, symbol: str) -> dict:
         if not self._ensure_client():
-            q = self._fallback.fetch_quote(self._yf_symbol(symbol))
-            q["symbol"] = symbol.upper()
-            return q
+            return self._yf_fallback(symbol, "quote")
 
         instrument_key = self._resolve_instrument(symbol)
         if not instrument_key:
@@ -201,7 +217,7 @@ class UpstoxProvider(DataProvider):
 
     def search(self, query: str) -> list[dict]:
         if not self._ensure_client():
-            return self._fallback.search(self._yf_symbol(query))
+            return self._yf_fallback(query, "search") or []
 
         q = query.strip().upper()
         try:

@@ -14,15 +14,13 @@ _VALID_PERIODS = {"1d", "5d", "1mo", "3mo", "6mo", "1y", "2y", "5y", "10y", "ytd
 class YFinanceProvider(DataProvider):
     name = "yfinance"
 
-    def fetch_ohlcv(self, symbol: str, interval: str, period: str) -> pd.DataFrame:
-        symbol = symbol.strip().upper()
-        interval = (interval or "1d").lower()
-        period = (period or "3mo").lower()
-        if interval not in _VALID_INTERVALS:
-            raise ValueError(f"Invalid interval {interval}")
-        if period not in _VALID_PERIODS:
-            raise ValueError(f"Invalid period {period}")
+    def _candidates(self, symbol: str):
+        s = symbol.strip().upper()
+        if "." in s:
+            return [s]
+        return [s, f"{s}.NS", f"{s}.BO"]
 
+    def _ohlcv(self, symbol: str, interval: str, period: str) -> pd.DataFrame:
         ticker = yf.Ticker(symbol)
         df = ticker.history(period=period, interval=interval, prepost=False)
         if df.empty:
@@ -32,42 +30,64 @@ class YFinanceProvider(DataProvider):
         df = df.sort_index()
         return df
 
+    def fetch_ohlcv(self, symbol: str, interval: str, period: str) -> pd.DataFrame:
+        interval = (interval or "1d").lower()
+        period = (period or "3mo").lower()
+        if interval not in _VALID_INTERVALS:
+            raise ValueError(f"Invalid interval {interval}")
+        if period not in _VALID_PERIODS:
+            raise ValueError(f"Invalid period {period}")
+
+        errors = []
+        for sym in self._candidates(symbol):
+            try:
+                df = self._ohlcv(sym, interval, period)
+                return df
+            except Exception as e:
+                errors.append(str(e))
+        raise ValueError(f"No data for {symbol}: {errors}")
+
     def fetch_quote(self, symbol: str) -> dict:
-        symbol = symbol.strip().upper()
-        ticker = yf.Ticker(symbol)
-        fast = ticker.fast_info
-        last = fast.last_price
-        previous = fast.previous_close
-        change = (last - previous) if previous else None
-        change_pct = (change / previous * 100) if previous and change else None
-        return {
-            "symbol": symbol,
-            "price": last,
-            "open": fast.open,
-            "high": fast.day_high,
-            "low": fast.day_low,
-            "previous_close": previous,
-            "change": change,
-            "change_pct": change_pct,
-            "volume": fast.last_volume,
-            "timestamp": pd.Timestamp.utcnow().isoformat(),
-        }
+        errors = []
+        for sym in self._candidates(symbol):
+            try:
+                fast = yf.Ticker(sym).fast_info
+                last = fast.last_price
+                previous = fast.previous_close
+                change = (last - previous) if previous else None
+                change_pct = (change / previous * 100) if previous and change else None
+                return {
+                    "symbol": sym,
+                    "price": last,
+                    "open": fast.open,
+                    "high": fast.day_high,
+                    "low": fast.day_low,
+                    "previous_close": previous,
+                    "change": change,
+                    "change_pct": change_pct,
+                    "volume": fast.last_volume,
+                    "timestamp": pd.Timestamp.utcnow().isoformat(),
+                }
+            except Exception as e:
+                errors.append(str(e))
+        raise ValueError(f"No quote data for {symbol}: {errors}")
 
     def search(self, query: str) -> list[dict]:
         query = query.strip().upper()
         if not query:
             return []
-        try:
-            info = yf.Ticker(query).info
-            if info and info.get("symbol"):
-                return [
-                    {
-                        "symbol": info.get("symbol"),
-                        "name": info.get("longName") or info.get("shortName") or query,
-                        "type": info.get("quoteType", "EQUITY"),
-                        "exchange": info.get("exchange"),
-                    }
-                ]
-        except Exception:
-            pass
+        for sym in self._candidates(query):
+            try:
+                info = yf.Ticker(sym).info
+                if info and info.get("symbol"):
+                    return [
+                        {
+                            "symbol": info.get("symbol"),
+                            "name": info.get("longName") or info.get("shortName") or query,
+                            "type": info.get("quoteType", "EQUITY"),
+                            "exchange": info.get("exchange"),
+                        }
+                    ]
+            except Exception:
+                continue
         return []

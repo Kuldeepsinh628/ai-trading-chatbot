@@ -1,4 +1,18 @@
+import math
+from typing import Optional
+
 import numpy as np
+
+
+def _safe(value: Optional[float], default: float = 0.0) -> float:
+    if value is None:
+        return default
+    try:
+        if math.isnan(value) or math.isinf(value):
+            return default
+    except TypeError:
+        return default
+    return value
 
 
 def monte_carlo_risk_of_ruin(
@@ -10,6 +24,11 @@ def monte_carlo_risk_of_ruin(
     iterations: int = 1000,
     num_trades: int = 1000,
 ) -> dict:
+    account = _safe(account, 0.0)
+    win_rate = _safe(win_rate, 0.5)
+    avg_win = _safe(avg_win, 1.0)
+    avg_loss = _safe(avg_loss, 1.0)
+    risk_per_trade = _safe(risk_per_trade, 1.0)
     risk_pct = risk_per_trade / 100.0
     ruin_level = account * 0.5
     max_drawdowns = []
@@ -47,6 +66,9 @@ def monte_carlo_risk_of_ruin(
 
 
 def kelly_criterion(win_rate: float, avg_win: float, avg_loss: float) -> float:
+    win_rate = _safe(win_rate, 0.5)
+    avg_win = _safe(avg_win, 1.0)
+    avg_loss = _safe(avg_loss, 1.0)
     if avg_loss <= 0:
         return 0.0
     b = avg_win / avg_loss
@@ -58,13 +80,18 @@ def kelly_criterion(win_rate: float, avg_win: float, avg_loss: float) -> float:
 def optimal_f(trades: list[float]) -> float:
     if not trades:
         return 0.0
+    trades = [_safe(t, 0.0) for t in trades]
     best_f = 0.0
     best_geo = -1e9
     for f in np.linspace(0.01, 0.5, 50):
         returns = [1 + f * t for t in trades]
         if any(r <= 0 for r in returns):
             continue
-        geo = np.exp(np.mean(np.log(returns)))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            log_returns = np.log(returns)
+        if np.isnan(log_returns).any() or np.isinf(log_returns).any():
+            continue
+        geo = np.exp(np.mean(log_returns))
         if geo > best_geo:
             best_geo = geo
             best_f = f
@@ -72,6 +99,9 @@ def optimal_f(trades: list[float]) -> float:
 
 
 def risk_reward(entry: float, stop: float, target: float) -> dict:
+    entry = _safe(entry, 0.0)
+    stop = _safe(stop, 0.0)
+    target = _safe(target, 0.0)
     risk = abs(entry - stop)
     reward = abs(target - entry)
     rr = reward / risk if risk else 0.0
@@ -91,6 +121,11 @@ def calculate_risk(
     risk_per_trade: float,
     iterations: int = 1000,
 ) -> dict:
+    account = _safe(account, 0.0)
+    win_rate = _safe(win_rate, 0.5)
+    avg_win = _safe(avg_win, 1.0)
+    avg_loss = _safe(avg_loss, 1.0)
+    risk_per_trade = _safe(risk_per_trade, 1.0)
     mc = monte_carlo_risk_of_ruin(
         account, win_rate, avg_win, avg_loss, risk_per_trade, iterations
     )

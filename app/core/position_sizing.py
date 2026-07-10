@@ -1,8 +1,21 @@
+import math
 from typing import Optional
 
 
+def _safe(value: Optional[float], default: float = 0.0) -> float:
+    if value is None:
+        return default
+    try:
+        if math.isnan(value):
+            return default
+    except TypeError:
+        return default
+    return value
+
+
 def _clip(value: float, max_value: float = 1_000_000_000.0) -> float:
-    return max(0.0, min(value, max_value))
+    safe = _safe(value, 0.0)
+    return max(0.0, min(safe, max_value))
 
 
 def percent_risk(
@@ -12,6 +25,11 @@ def percent_risk(
     stop: float,
     target: float,
 ) -> dict:
+    account = _safe(account, 0.0)
+    risk_pct = _safe(risk_pct, 0.0)
+    entry = _safe(entry, 0.0)
+    stop = _safe(stop, 0.0)
+    target = _safe(target, 0.0)
     risk_amount = account * risk_pct / 100.0
     stop_distance = abs(entry - stop)
     stop_distance_pct = stop_distance / entry * 100.0 if entry else 0.0
@@ -39,6 +57,12 @@ def atr_based(
     atr: float,
     atr_multiplier: float = 1.5,
 ) -> dict:
+    account = _safe(account, 0.0)
+    risk_pct = _safe(risk_pct, 0.0)
+    entry = _safe(entry, 0.0)
+    stop = _safe(stop, 0.0)
+    target = _safe(target, 0.0)
+    atr = _safe(atr, 0.0)
     risk_amount = account * risk_pct / 100.0
     effective_stop = entry - (atr * atr_multiplier) if entry > stop else entry + (atr * atr_multiplier)
     stop_distance = abs(entry - effective_stop)
@@ -65,6 +89,11 @@ def fixed_fractional(
     stop: float,
     target: float,
 ) -> dict:
+    account = _safe(account, 0.0)
+    risk_pct = _safe(risk_pct, 0.0)
+    entry = _safe(entry, 0.0)
+    stop = _safe(stop, 0.0)
+    target = _safe(target, 0.0)
     fraction = risk_pct / 100.0
     position_value = account * fraction
     shares = position_value / entry if entry else 0.0
@@ -91,6 +120,13 @@ def kelly(
     avg_win: float,
     avg_loss: float,
 ) -> dict:
+    account = _safe(account, 0.0)
+    entry = _safe(entry, 0.0)
+    target = _safe(target, 0.0)
+    stop = _safe(stop, 0.0)
+    win_rate = _safe(win_rate, 0.5)
+    avg_win = _safe(avg_win, 1.0)
+    avg_loss = _safe(avg_loss, 1.0)
     b = avg_win / avg_loss if avg_loss else 1.0
     q = 1.0 - win_rate
     f = (b * win_rate - q) / b if b else 0.0
@@ -118,6 +154,9 @@ def volatility_target(
     atr: float,
     target_volatility: float = 0.10,
 ) -> dict:
+    account = _safe(account, 0.0)
+    entry = _safe(entry, 0.0)
+    atr = _safe(atr, 0.0)
     if not atr or not entry:
         return {
             "shares": 0.0,
@@ -158,7 +197,7 @@ def calculate(
     if method == "percent_risk":
         return percent_risk(account, risk_pct, entry, stop, target)
     if method == "atr":
-        return atr_based(account, risk_pct, entry, stop, target, atr or 0.0)
+        return atr_based(account, risk_pct, entry, stop, target, _safe(atr, 0.0))
     if method == "fixed_fractional":
         return fixed_fractional(account, risk_pct, entry, stop, target)
     if method == "kelly":
@@ -167,10 +206,10 @@ def calculate(
             entry,
             target,
             stop,
-            win_rate or 0.5,
-            avg_win or 1.0,
-            avg_loss or 1.0,
+            _safe(win_rate, 0.5),
+            _safe(avg_win, 1.0),
+            _safe(avg_loss, 1.0),
         )
     if method == "volatility_target":
-        return volatility_target(account, entry, atr or 0.0)
+        return volatility_target(account, entry, _safe(atr, 0.0))
     return percent_risk(account, risk_pct, entry, stop, target)

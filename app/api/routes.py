@@ -85,7 +85,7 @@ async def backtest(req: BacktestRequest):
     try:
         prov = get_provider(req.provider or settings.DEFAULT_PROVIDER)
         df = prov.fetch_ohlcv(req.symbol, req.interval, req.period)
-        result = run_backtest(df, req.strategy, req.initial_cash, req.risk_pct, req.stop_loss_atr or 1.5)
+        result = run_backtest(df, req.strategy, req.initial_cash, req.risk_pct, req.stop_loss_atr or 1.5, req.commission)
         return result
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))

@@ -1,3 +1,6 @@
+import math
+from typing import Optional
+
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import IsolationForest, RandomForestRegressor
@@ -10,6 +13,17 @@ from ta.trend import MACD
 from ta.volatility import AverageTrueRange
 
 from .indicators import _prep
+
+
+def _safe(value: Optional[float], default: float = 0.0) -> float:
+    if value is None:
+        return default
+    try:
+        if math.isnan(value) or math.isinf(value):
+            return default
+    except TypeError:
+        return default
+    return value
 
 
 def _returns(close: pd.Series) -> pd.Series:
@@ -53,16 +67,16 @@ def forecast(df: pd.DataFrame, horizon: int = 5) -> dict:
     try:
         model = Ridge(alpha=1.0)
         model.fit(X, y)
-        pred_return = float(model.predict(features.iloc[-1:].values)[0])
-        r2 = max(0.0, r2_score(y, model.predict(X)))
+        pred_return = _safe(float(model.predict(features.iloc[-1:].values)[0]), 0.0)
+        r2 = _safe(max(0.0, r2_score(y, model.predict(X))), 0.0)
         current_price = float(close.iloc[-1])
         pred_price = current_price * (1 + pred_return)
         direction = "up" if pred_return > 0.01 else "down" if pred_return < -0.01 else "sideways"
         return {
             "direction": direction,
-            "predicted_price": round(pred_price, 4),
-            "predicted_return_pct": round(pred_return * 100, 3),
-            "confidence": round(r2 * 100, 1),
+            "predicted_price": float(round(pred_price, 4)),
+            "predicted_return_pct": float(round(pred_return * 100, 3)),
+            "confidence": float(round(r2 * 100, 1)),
             "model": "ridge",
             "horizon": horizon,
         }
@@ -108,16 +122,19 @@ def adaptive_size(df: pd.DataFrame, account: float, target_volatility: float = 0
         return {"shares": 0.0, "position_value": 0.0, "target_vol": target_volatility, "notes": "Insufficient data"}
     atr = AverageTrueRange(high, low, close, window=14).average_true_range().iloc[-1]
     price = close.iloc[-1]
+    if pd.isna(atr) or pd.isna(price) or price == 0:
+        return {"shares": 0.0, "position_value": 0.0, "target_vol": target_volatility, "notes": "Insufficient data"}
     current_vol = float(atr / price)
+    current_vol = _safe(current_vol, 0.0)
     exposure = target_volatility / current_vol if current_vol > 0 else 0.0
     position_value = account * exposure
     shares = position_value / price if price else 0.0
     return {
-        "shares": round(shares, 4),
-        "position_value": round(position_value, 2),
+        "shares": float(round(shares, 4)),
+        "position_value": float(round(position_value, 2)),
         "target_vol": target_volatility,
-        "current_vol": round(current_vol, 4),
-        "exposure_multiplier": round(exposure, 2),
+        "current_vol": float(round(current_vol, 4)),
+        "exposure_multiplier": float(round(exposure, 2)),
         "notes": "Volatility-targeted exposure for adaptive risk.",
     }
 

@@ -24,7 +24,10 @@ def calculate_indicators(df: pd.DataFrame) -> dict:
     last = {}
 
     def tail(series):
-        return float(series.iloc[-1]) if not series.empty else None
+        if series.empty:
+            return None
+        valid = series.dropna()
+        return float(valid.iloc[-1]) if not valid.empty else None
 
     if len(close) >= 20:
         last["sma_20"] = tail(SMAIndicator(close, window=20).sma_indicator())
@@ -48,6 +51,7 @@ def calculate_indicators(df: pd.DataFrame) -> dict:
     if len(close) >= 26:
         macd = MACD(close, window_slow=26, window_fast=12, window_sign=9)
         last["macd"] = tail(macd.macd())
+    if len(close) >= 34:
         last["macd_signal"] = tail(macd.macd_signal())
         last["macd_histogram"] = tail(macd.macd_diff())
     if len(close) >= 20:

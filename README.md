@@ -107,6 +107,8 @@ export UPSTOX_ACCESS_TOKEN="your_access_token"
 │   │   ├── yfinance.py
 │   │   ├── coinbase.py
 │   │   ├── mock.py
+│   │   ├── angel_one.py
+│   │   ├── upstox.py
 │   │   └── factory.py
 │   ├── models/
 │   │   └── schemas.py
@@ -133,6 +135,10 @@ export UPSTOX_ACCESS_TOKEN="your_access_token"
 - `GET/POST /api/alerts`
 - `GET /api/scan?symbols=AAPL,MSFT,...`
 - `WebSocket /ws` - subscribe with `{"action":"subscribe","symbol":"BTC-USD","provider":"coinbase"}`
+
+## Local Run Guide
+
+See `RUN_GUIDE.md` for a detailed step-by-step guide to install, configure, and run the app on your local machine.
 
 ## Notes
 

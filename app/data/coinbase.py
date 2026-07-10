@@ -8,6 +8,7 @@ import requests
 
 from app.config import settings
 from .base import DataProvider
+from .yfinance import YFinanceProvider
 
 
 _GRANULARITY = {
@@ -77,11 +78,22 @@ def _normalize_candles(raw: list, granularity: int) -> pd.DataFrame:
 class CoinbaseProvider(DataProvider):
     name = "coinbase"
 
+    def __init__(self):
+        self._fallback = YFinanceProvider()
+
     def _get(self, path: str) -> dict:
         url = f"{settings.COINBASE_REST_URL}{path}"
         r = requests.get(url, timeout=15)
         r.raise_for_status()
         return r.json()
+
+    def _yf_ohlcv(self, symbol: str, interval: str, period: str) -> pd.DataFrame:
+        return self._fallback.fetch_ohlcv(symbol, interval, period)
+
+    def _yf_quote(self, symbol: str) -> dict:
+        q = self._fallback.fetch_quote(symbol)
+        q["symbol"] = symbol.upper()
+        return q
 
     def fetch_ohlcv(self, symbol: str, interval: str, period: str) -> pd.DataFrame:
         product = _product_id(symbol)
@@ -99,16 +111,22 @@ class CoinbaseProvider(DataProvider):
             "start": start.strftime("%Y-%m-%dT%H:%M:%S"),
             "end": end.strftime("%Y-%m-%dT%H:%M:%S"),
         }
-        r = requests.get(f"{settings.COINBASE_REST_URL}{url}", params=params, timeout=20)
-        r.raise_for_status()
-        data = r.json()
-        if not data:
-            raise ValueError(f"No data from Coinbase for {product}")
-        return _normalize_candles(data, granularity)
+        try:
+            r = requests.get(f"{settings.COINBASE_REST_URL}{url}", params=params, timeout=20)
+            r.raise_for_status()
+            data = r.json()
+            if not data:
+                raise ValueError(f"No data from Coinbase for {product}")
+            return _normalize_candles(data, granularity)
+        except requests.exceptions.RequestException:
+            return self._yf_ohlcv(symbol, interval, period)
 
     def fetch_quote(self, symbol: str) -> dict:
         product = _product_id(symbol)
-        data = self._get(f"/products/{product}/stats")
+        try:
+            data = self._get(f"/products/{product}/stats")
+        except requests.exceptions.RequestException:
+            return self._yf_quote(symbol)
         price = float(data["last"])
         open_ = float(data.get("open", price) or price)
         change = price - open_

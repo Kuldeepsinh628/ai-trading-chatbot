@@ -71,16 +71,17 @@ class PollStream:
                     prov = self._provider(provider)
                 except Exception:
                     continue
-                tasks = [asyncio.to_thread(prov.fetch_quote, s) for s in symbols]
+                tasks = [asyncio.to_thread(lambda s=s: (s, prov.fetch_quote(s))) for s in symbols]
                 results = await asyncio.gather(*tasks, return_exceptions=True)
-                for q in results:
-                    if isinstance(q, Exception):
+                for item in results:
+                    if isinstance(item, Exception):
                         continue
-                    symbol = q.get("symbol", "")
-                    if not symbol:
+                    original, q = item
+                    if not q or not isinstance(q, dict):
                         continue
-                    await self.manager.broadcast(q, provider, symbol)
-                    for alert in watchlist.check_alerts(q["price"], symbol, provider):
+                    q["symbol"] = original.upper()
+                    await self.manager.broadcast(q, provider, original)
+                    for alert in watchlist.check_alerts(q["price"], original, provider):
                         await self.manager.broadcast_alert(alert, q["price"])
                         watchlist.deactivate(alert["id"])
             await asyncio.sleep(settings.REALTIME_REFRESH_SECONDS)
