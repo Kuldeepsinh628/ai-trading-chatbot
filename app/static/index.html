@@ -42,6 +42,8 @@
             <select id="provider" class="input">
               <option value="yfinance">yfinance</option>
               <option value="coinbase">coinbase</option>
+              <option value="angel_one">Angel One</option>
+              <option value="upstox">Upstox</option>
               <option value="mock">mock</option>
             </select>
           </div>
@@ -127,6 +129,9 @@
             <select id="rt-provider" class="input">
               <option value="yfinance">yfinance</option>
               <option value="coinbase" selected>coinbase</option>
+              <option value="angel_one">Angel One</option>
+              <option value="upstox">Upstox</option>
+              <option value="mock">mock</option>
             </select>
           </div>
           <button id="rt-subscribe" class="btn-primary">Subscribe</button>
@@ -190,6 +195,13 @@
       <div class="card mb-4">
         <div class="flex flex-wrap gap-3 items-end">
           <input id="bt-symbol" type="text" value="AAPL" class="input w-32" placeholder="Symbol" />
+          <select id="bt-provider" class="input w-32">
+            <option value="yfinance">yfinance</option>
+            <option value="coinbase">coinbase</option>
+            <option value="angel_one">Angel One</option>
+            <option value="upstox">Upstox</option>
+            <option value="mock">mock</option>
+          </select>
           <select id="bt-strategy" class="input w-40">
             <option value="trend">Trend Following</option>
             <option value="breakout">Breakout</option>
@@ -299,6 +311,9 @@
           <select id="scan-provider" class="input w-32">
             <option value="yfinance">yfinance</option>
             <option value="coinbase">coinbase</option>
+            <option value="angel_one">Angel One</option>
+            <option value="upstox">Upstox</option>
+            <option value="mock">mock</option>
           </select>
           <button id="scan-run" class="btn-primary">Scan</button>
         </div>
@@ -319,7 +334,7 @@
       <div class="card mb-4">
         <div class="flex flex-wrap gap-3 items-end">
           <input id="al-symbol" type="text" class="input w-32" placeholder="Symbol" />
-          <select id="al-provider" class="input w-32"><option value="yfinance">yfinance</option><option value="coinbase">coinbase</option></select>
+          <select id="al-provider" class="input w-32"><option value="yfinance">yfinance</option><option value="coinbase">coinbase</option><option value="angel_one">Angel One</option><option value="upstox">Upstox</option><option value="mock">mock</option></select>
           <select id="al-condition" class="input w-32"><option value="above">above</option><option value="below">below</option></select>
           <input id="al-price" type="number" class="input w-32" placeholder="Price" />
           <button id="al-add" class="btn-primary">Add Alert</button>

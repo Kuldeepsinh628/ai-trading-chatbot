@@ -9,7 +9,7 @@ from starlette.websockets import WebSocketState
 from app.config import settings
 from app.core.alerts import Watchlist
 from app.data.coinbase import _product_id as coinbase_product_id
-from app.data.yfinance import YFinanceProvider
+from app.data.factory import get_provider
 
 watchlist = Watchlist()
 
@@ -50,22 +50,37 @@ class ConnectionManager:
             self.disconnect(ws)
 
 
-class YfinanceStream:
+class PollStream:
+    """Poll any provider (yfinance, angel_one, upstox, mock, ...) for quotes."""
+
     def __init__(self, manager: "PriceFeedManager"):
         self.manager = manager
-        self.provider = YFinanceProvider()
+        self._providers: dict[str, object] = {}
+
+    def _provider(self, name: str):
+        if name not in self._providers:
+            self._providers[name] = get_provider(name)
+        return self._providers[name]
 
     async def run(self):
         while self.manager.running:
-            symbols = list(self.manager.subscriptions.get("yfinance", set()))
-            if symbols:
-                tasks = [asyncio.to_thread(self.provider.fetch_quote, s) for s in symbols]
+            for provider, symbols in list(self.manager.subscriptions.items()):
+                if not symbols or provider == "coinbase":
+                    continue
+                try:
+                    prov = self._provider(provider)
+                except Exception:
+                    continue
+                tasks = [asyncio.to_thread(prov.fetch_quote, s) for s in symbols]
                 results = await asyncio.gather(*tasks, return_exceptions=True)
                 for q in results:
                     if isinstance(q, Exception):
                         continue
-                    await self.manager.broadcast(q, "yfinance", q["symbol"])
-                    for alert in watchlist.check_alerts(q["price"], q["symbol"], "yfinance"):
+                    symbol = q.get("symbol", "")
+                    if not symbol:
+                        continue
+                    await self.manager.broadcast(q, provider, symbol)
+                    for alert in watchlist.check_alerts(q["price"], symbol, provider):
                         await self.manager.broadcast_alert(alert, q["price"])
                         watchlist.deactivate(alert["id"])
             await asyncio.sleep(settings.REALTIME_REFRESH_SECONDS)
@@ -188,7 +203,7 @@ class PriceFeedManager:
 
     def start(self):
         self.running = True
-        self.tasks.append(asyncio.create_task(YfinanceStream(self).run()))
+        self.tasks.append(asyncio.create_task(PollStream(self).run()))
         self.tasks.append(asyncio.create_task(CoinbaseStream(self).run()))
 
     def stop(self):

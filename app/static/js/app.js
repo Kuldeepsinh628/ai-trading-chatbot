@@ -233,6 +233,7 @@ async function calculateRisk() {
 async function runBacktest() {
   const payload = {
     symbol: $('bt-symbol').value.trim().toUpperCase(),
+    provider: $('bt-provider').value,
     strategy: $('bt-strategy').value,
     interval: $('bt-interval').value,
     period: $('bt-period').value,

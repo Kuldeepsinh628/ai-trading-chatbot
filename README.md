@@ -6,6 +6,8 @@ A local, full-stack trading analysis system built from the principles of the cla
 
 - **yfinance** (default): stocks, ETFs, crypto, indices. OHLCV is delayed/free tier.
 - **coinbase**: crypto spot real-time data over WebSocket and public REST API.
+- **angel_one**: connect to Angel One SmartAPI (Indian broker) for NSE/BSE live data and order execution.
+- **upstox**: connect to Upstox API (Indian broker) for NSE/BSE live data and order execution.
 - **mock**: synthetic data for offline testing.
 
 ## Tech Stack
@@ -55,6 +57,25 @@ http://localhost:8000
 ```
 
 The dashboard loads automatically for `AAPL`. Use the symbol input and provider dropdown to analyze any stock or crypto.
+
+### Angel One / Upstox Setup
+
+To use the Indian broker data providers, set the credentials in your environment:
+
+```bash
+# Angel One
+export ANGELONE_API_KEY="your_api_key"
+export ANGELONE_CLIENT_ID="your_client_id"
+export ANGELONE_PASSWORD="your_password"
+export ANGELONE_TOTP_SECRET="your_totp_secret"
+
+# Upstox
+export UPSTOX_ACCESS_TOKEN="your_access_token"
+```
+
+- Angel One: `ANGELONE_TOTP_SECRET` is the QR/secret shown on the SmartAPI TOTP page. Alternatively, you can set `ANGELONE_ACCESS_TOKEN` and `ANGELONE_FEED_TOKEN` directly after a manual login.
+- Upstox: create an app in the Upstox developer console, complete the OAuth flow, and use the generated access token.
+- If broker credentials are not configured, the provider falls back to `yfinance` (with `.NS` appended for NSE symbols) so the UI still works for preview.
 
 ## Project Structure
 
