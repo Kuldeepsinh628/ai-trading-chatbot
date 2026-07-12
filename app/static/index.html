@@ -26,6 +26,10 @@
       <button data-tab="plan" class="tab-btn">Plan</button>
       <button data-tab="scanner" class="tab-btn">Scanner</button>
       <button data-tab="alerts" class="tab-btn">Alerts</button>
+      <button data-tab="tradingview" class="tab-btn">TradingView</button>
+      <button data-tab="teach" class="tab-btn">Teach</button>
+      <button data-tab="chat" class="tab-btn">Mind Chat</button>
+      <button data-tab="pine" class="tab-btn">Pine Scripts</button>
     </nav>
   </header>
 
@@ -45,6 +49,7 @@
               <option value="angel_one">Angel One</option>
               <option value="upstox">Upstox</option>
               <option value="mock">mock</option>
+            <option value="tradingview">TradingView</option>
             </select>
           </div>
           <div class="w-28">
@@ -132,6 +137,7 @@
               <option value="angel_one">Angel One</option>
               <option value="upstox">Upstox</option>
               <option value="mock">mock</option>
+            <option value="tradingview">TradingView</option>
             </select>
           </div>
           <button id="rt-subscribe" class="btn-primary">Subscribe</button>
@@ -201,6 +207,7 @@
             <option value="angel_one">Angel One</option>
             <option value="upstox">Upstox</option>
             <option value="mock">mock</option>
+            <option value="tradingview">TradingView</option>
           </select>
           <select id="bt-strategy" class="input w-40">
             <option value="trend">Trend Following</option>
@@ -314,6 +321,7 @@
             <option value="angel_one">Angel One</option>
             <option value="upstox">Upstox</option>
             <option value="mock">mock</option>
+            <option value="tradingview">TradingView</option>
           </select>
           <button id="scan-run" class="btn-primary">Scan</button>
         </div>
@@ -334,7 +342,8 @@
       <div class="card mb-4">
         <div class="flex flex-wrap gap-3 items-end">
           <input id="al-symbol" type="text" class="input w-32" placeholder="Symbol" />
-          <select id="al-provider" class="input w-32"><option value="yfinance">yfinance</option><option value="coinbase">coinbase</option><option value="angel_one">Angel One</option><option value="upstox">Upstox</option><option value="mock">mock</option></select>
+          <select id="al-provider" class="input w-32"><option value="yfinance">yfinance</option><option value="coinbase">coinbase</option><option value="angel_one">Angel One</option><option value="upstox">Upstox</option><option value="mock">mock</option>
+            <option value="tradingview">TradingView</option></select>
           <select id="al-condition" class="input w-32"><option value="above">above</option><option value="below">below</option></select>
           <input id="al-price" type="number" class="input w-32" placeholder="Price" />
           <button id="al-add" class="btn-primary">Add Alert</button>
@@ -345,8 +354,101 @@
         <div id="alert-list" class="space-y-2"></div>
       </div>
     </section>
+
+    <section id="tradingview" class="tab-content hidden">
+      <div class="card mb-4">
+        <div class="flex flex-wrap gap-3 items-end">
+          <div class="w-40">
+            <label>Symbol</label>
+            <input id="tv-symbol" type="text" value="AAPL" class="input" />
+          </div>
+          <div class="w-32">
+            <label>Provider / Market</label>
+            <select id="tv-provider" class="input">
+              <option value="yfinance">US Equity</option>
+              <option value="coinbase">Crypto</option>
+              <option value="angel_one">NSE/BSE</option>
+              <option value="upstox">NSE/BSE</option>
+              <option value="tradingview">TradingView</option>
+            </select>
+          </div>
+          <div class="w-28">
+            <label>Interval</label>
+            <select id="tv-interval" class="input">
+              <option value="1m">1m</option>
+              <option value="5m">5m</option>
+              <option value="15m">15m</option>
+              <option value="1h">1h</option>
+              <option value="1d" selected>1d</option>
+              <option value="1wk">1W</option>
+              <option value="1mo">1M</option>
+            </select>
+          </div>
+          <button id="tv-load" class="btn-primary">Load TradingView</button>
+          <button id="tv-signals" class="btn-secondary">Get Signals</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+        <div class="lg:col-span-2 card">
+          <div id="tv-chart" class="h-96 w-full"></div>
+        </div>
+        <div class="card">
+          <h2 class="font-semibold mb-2">TradingView Signals</h2>
+          <div id="tv-signals-panel" class="text-sm space-y-2">
+            <div class="text-gray-500">Click "Get Signals" to load TradingView technical analysis.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="teach" class="tab-content hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="card">
+          <h2 class="font-semibold mb-3">Books Library</h2>
+          <div id="teach-books" class="space-y-2 text-sm"></div>
+        </div>
+        <div class="lg:col-span-2 card">
+          <h2 class="font-semibold mb-3" id="teach-title">Select a book</h2>
+          <div id="teach-content" class="text-sm space-y-3"></div>
+          <div id="teach-quiz" class="mt-4 hidden">
+            <h3 class="font-semibold mb-2">Quick Quiz</h3>
+            <div id="teach-quiz-questions" class="space-y-3"></div>
+            <button id="teach-quiz-submit" class="btn-primary mt-3">Check Answers</button>
+            <div id="teach-quiz-result" class="mt-2 font-semibold"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="chat" class="tab-content hidden">
+      <div class="card">
+        <h2 class="font-semibold mb-3">Talk to Your Mind / Trading Mentor</h2>
+        <div class="flex flex-wrap gap-3 mb-3">
+          <select id="chat-mode" class="input w-40">
+            <option value="coach">Coach</option>
+            <option value="mind">Own Mind</option>
+            <option value="market">Market</option>
+            <option value="journal">Journal Review</option>
+          </select>
+          <button id="chat-clear" class="btn-secondary">Clear</button>
+        </div>
+        <div id="chat-log" class="h-96 overflow-y-auto space-y-3 mb-3 p-3 bg-gray-50 rounded border"></div>
+        <div class="flex gap-2">
+          <input id="chat-input" type="text" class="input flex-1" placeholder="Share your thought, fear, or trade idea..." />
+          <button id="chat-send" class="btn-primary">Send</button>
+        </div>
+      </div>
+    </section>
+    <section id="pine" class="tab-content hidden">
+      <div class="card">
+        <h2 class="font-semibold mb-2">Pine Script Indicators (TradingView)</h2>
+        <p class="text-sm text-gray-600 mb-4">These indicators are built from the book principles. Copy the code into TradingView Pine Editor (New → Blank indicator → paste).</p>
+        <div id="pine-list" class="space-y-4"></div>
+      </div>
+    </section>
   </main>
 
+  <script src="https://s3.tradingview.com/tv.js"></script>
   <script src="/static/js/app.js"></script>
 </body>
 </html>

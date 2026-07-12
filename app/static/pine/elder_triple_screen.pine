@@ -1,0 +1,19 @@
+//@version=5
+indicator("Elder Triple Screen", shorttitle="Triple Screen", overlay=true)
+
+// Trend on higher timeframe
+htf_close = request.security(syminfo.tickerid, "W", close)
+htf_ema = request.security(syminfo.tickerid, "W", ta.ema(close, 13))
+trend = htf_close > htf_ema
+
+// Oscillator on current timeframe
+macd = ta.macd(close, 12, 26, 9)
+macd_hist = macd[2]
+
+// Entry: pullback to EMA13
+ema13 = ta.ema(close, 13)
+pullback = close < ema13 and close[1] < ema13[1] and close > ema13 * 0.99
+
+buy = trend and macd_hist > 0 and pullback
+plot(ema13, "EMA13", color=color.new(color.blue, 0))
+plotshape(buy, "Triple Screen Buy", shape.triangleup, location.belowbar, color=color.new(color.green, 0), size=size.small)

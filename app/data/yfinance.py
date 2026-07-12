@@ -79,7 +79,7 @@ class YFinanceProvider(DataProvider):
         for sym in self._candidates(query):
             try:
                 info = yf.Ticker(sym).info
-                if info and info.get("symbol"):
+                if info and info.get("symbol") and (info.get("exchange") or info.get("longName") or info.get("shortName")):
                     return [
                         {
                             "symbol": info.get("symbol"),

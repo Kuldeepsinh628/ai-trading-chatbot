@@ -1,0 +1,16 @@
+//@version=5
+indicator("Nison Candle Patterns", shorttitle="Candles", overlay=true)
+
+body = math.abs(close - open)
+range = high - low
+doji = range > 0 and body / range < 0.1
+hammer = close > open and (open - low) > 2 * body and (high - close) < body
+shooting_star = close < open and (high - open) > 2 * body and (close - low) < body
+bullish_engulfing = close[1] < open[1] and close > open and open <= close[1] and close >= open[1]
+bearish_engulfing = close[1] > open[1] and close < open and open >= close[1] and close <= open[1]
+
+plotshape(doji, "Doji", shape.xcross, location.belowbar, color=color.gray, size=size.tiny)
+plotshape(hammer, "Hammer", shape.triangleup, location.belowbar, color=color.green, size=size.small)
+plotshape(shooting_star, "Shooting Star", shape.triangledown, location.abovebar, color=color.red, size=size.small)
+plotshape(bullish_engulfing, "Bullish Engulfing", shape.triangleup, location.belowbar, color=color.new(color.green, 0), size=size.small)
+plotshape(bearish_engulfing, "Bearish Engulfing", shape.triangledown, location.abovebar, color=color.new(color.red, 0), size=size.small)

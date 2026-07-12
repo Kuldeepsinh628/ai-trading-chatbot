@@ -1,0 +1,19 @@
+//@version=5
+indicator("Trading Mind Dashboard", shorttitle="Mind Dashboard", overlay=false)
+
+var table mind_table = table.new(position.top_right, 2, 5, bgcolor=color.new(color.black, 10), frame_color=color.gray, frame_width=1)
+if barstate.islast
+    account = input.float(100000, "Account")
+    risk_pct = input.float(1.0, "Risk per trade %")
+    daily_limit = input.float(2.0, "Daily loss limit %")
+    weekly_limit = input.float(6.0, "Weekly / portfolio heat limit %")
+    table.cell(mind_table, 0, 0, "Rule", text_color=color.white, text_size=size.small)
+    table.cell(mind_table, 1, 0, "Value", text_color=color.white, text_size=size.small)
+    table.cell(mind_table, 0, 1, "Risk per trade", text_color=color.white, text_size=size.small)
+    table.cell(mind_table, 1, 1, "$" + str.tostring(account * risk_pct / 100, "#.##"), text_color=color.yellow, text_size=size.small)
+    table.cell(mind_table, 0, 2, "Daily loss limit", text_color=color.white, text_size=size.small)
+    table.cell(mind_table, 1, 2, "$" + str.tostring(account * daily_limit / 100, "#.##"), text_color=color.yellow, text_size=size.small)
+    table.cell(mind_table, 0, 3, "Portfolio heat limit", text_color=color.white, text_size=size.small)
+    table.cell(mind_table, 1, 3, "$" + str.tostring(account * weekly_limit / 100, "#.##"), text_color=color.yellow, text_size=size.small)
+    table.cell(mind_table, 0, 4, "Reminders", text_color=color.white, text_size=size.small)
+    table.cell(mind_table, 1, 4, "Cut losses. Let winners run. Trade the process.", text_color=color.green, text_size=size.small)

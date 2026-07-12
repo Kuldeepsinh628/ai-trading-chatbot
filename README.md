@@ -6,6 +6,7 @@ A local, full-stack trading analysis system built from the principles of the cla
 
 - **yfinance** (default): stocks, ETFs, crypto, indices. OHLCV is delayed/free tier.
 - **coinbase**: crypto spot real-time data over WebSocket and public REST API.
+- **tradingview**: real-time stock and crypto data plus technical analysis from TradingView free feeds.
 - **angel_one**: connect to Angel One SmartAPI (Indian broker) for NSE/BSE live data and order execution.
 - **upstox**: connect to Upstox API (Indian broker) for NSE/BSE live data and order execution.
 - **mock**: synthetic data for offline testing.
@@ -17,6 +18,7 @@ A local, full-stack trading analysis system built from the principles of the cla
 - lightweight-charts (frontend)
 - Tailwind CSS (CDN)
 - pandas, numpy, scikit-learn, ta, vaderSentiment, yfinance
+- tvdatafeed-enhanced, tradingview-ta (TradingView data)
 
 ## Features
 
@@ -29,6 +31,10 @@ A local, full-stack trading analysis system built from the principles of the cla
 - **Trading Plan**: persistent plan with risk limits, rules, and strategies.
 - **Real-time Prices**: WebSocket feed from yfinance polling and Coinbase.
 - **Scanner & Alerts**: scan a list of symbols and set price alerts.
+- **TradingView Integration**: embedded TradingView chart widget, TradingView data provider, and technical analysis signals.
+- **Teach Module**: lessons, principles, and quizzes from the 10 trading books.
+- **Mind Chat**: own-mind / trading mentor chatbot using the book principles.
+- **Pine Scripts**: copy-and-paste Pine Script v5 indicators based on the book strategies.
 - **Futuristic Modules**:
   - Ridge regression forecast
   - Isolation Forest anomaly detection
@@ -106,6 +112,7 @@ export UPSTOX_ACCESS_TOKEN="your_access_token"
 │   │   ├── base.py
 │   │   ├── yfinance.py
 │   │   ├── coinbase.py
+│   │   ├── tradingview.py
 │   │   ├── mock.py
 │   │   ├── angel_one.py
 │   │   ├── upstox.py
@@ -115,7 +122,8 @@ export UPSTOX_ACCESS_TOKEN="your_access_token"
 │   └── static/
 │       ├── index.html
 │       ├── css/style.css
-│       └── js/app.js
+│       ├── js/app.js
+│       └── pine/
 └── data/
     ├── journal.json
     ├── trading_plan.json
@@ -127,6 +135,12 @@ export UPSTOX_ACCESS_TOKEN="your_access_token"
 - `GET /api/health`
 - `GET /api/analyze/{symbol}?provider=yfinance&interval=1d&period=3mo`
 - `GET /api/quote/{provider}/{symbol}?interval=1d&period=3mo`
+- `GET /api/tradingview/signals/{symbol}?interval=1d`
+- `GET /api/tradingview/widget-symbol?symbol=AAPL&provider=yfinance`
+- `GET /api/teach/books`
+- `GET /api/teach/lesson/{book_id}`
+- `GET /api/chat`
+- `POST /api/chat` (message, mode)
 - `POST /api/position-size`
 - `POST /api/risk-check`
 - `POST /api/backtest`

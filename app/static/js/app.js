@@ -26,6 +26,10 @@ function switchTab(tabId) {
   if (tabId === 'plan') loadPlan();
   if (tabId === 'alerts') loadAlerts();
   if (tabId === 'scanner') loadScanner();
+  if (tabId === 'tradingview') loadTradingViewTab();
+  if (tabId === 'teach') loadTeachBooks();
+  if (tabId === 'chat') loadChat();
+  if (tabId === 'pine') loadPineScripts();
 }
 
 function initChart() {
@@ -400,6 +404,226 @@ async function deleteAlert(id) {
   loadAlerts();
 }
 
+// ---------------- TradingView tab ----------------
+function tvWidgetSymbol(symbol, provider) {
+  if (symbol.includes(':')) return symbol.toUpperCase();
+  symbol = symbol.trim().toUpperCase();
+  provider = (provider || 'yfinance').toLowerCase();
+  if (symbol.endsWith('.NS')) return `NSE:${symbol.slice(0, -3)}`;
+  if (symbol.endsWith('.BO')) return `BSE:${symbol.slice(0, -3)}`;
+  if (provider === 'coinbase') return `COINBASE:${symbol.replace('-USD', '')}USD`;
+  if (provider === 'angel_one' || provider === 'upstox') return `NSE:${symbol}`;
+  if (provider === 'tradingview') return symbol;
+  if (/^[A-Z]{1,5}-USD$/.test(symbol)) return `BINANCE:${symbol.replace('-', '')}T`;
+  return `NASDAQ:${symbol}`;
+}
+
+function tvWidgetInterval(interval) {
+  const map = { '1m': '1', '5m': '5', '15m': '15', '1h': '60', '1d': 'D', '1wk': 'W', '1mo': 'M' };
+  return map[interval] || 'D';
+}
+
+let tvWidget = null;
+
+function loadTradingViewTab() {
+  if (tvWidget) return;
+  loadTradingViewWidget();
+}
+
+async function loadTradingViewWidget() {
+  const symbol = $('tv-symbol').value.trim().toUpperCase();
+  const provider = $('tv-provider').value;
+  const interval = tvWidgetInterval($('tv-interval').value);
+  let tvSymbol = symbol;
+  if (!symbol.includes(':')) {
+    try {
+      const res = await getJSON(`/api/tradingview/widget-symbol?symbol=${encodeURIComponent(symbol)}&provider=${provider}`);
+      tvSymbol = res.tradingview_symbol;
+    } catch (e) {
+      tvSymbol = tvWidgetSymbol(symbol, provider);
+    }
+  }
+  const container = $('tv-chart');
+  container.innerHTML = '';
+  tvWidget = new TradingView.widget({
+    container_id: 'tv-chart',
+    symbol: tvSymbol,
+    interval: interval,
+    timezone: 'Etc/UTC',
+    theme: 'light',
+    style: '1',
+    locale: 'en',
+    toolbar_bg: '#f1f3f6',
+    enable_publishing: false,
+    allow_symbol_change: true,
+    hide_side_toolbar: false,
+    autosize: true,
+  });
+}
+
+async function loadTradingViewSignals() {
+  const symbol = $('tv-symbol').value.trim().toUpperCase();
+  const interval = $('tv-interval').value;
+  try {
+    const res = await getJSON(`/api/tradingview/signals/${encodeURIComponent(symbol)}?interval=${interval}`);
+    const rec = res.recommendation || 'N/A';
+    const color = rec.includes('BUY') ? 'text-emerald-600' : rec.includes('SELL') ? 'text-red-600' : 'text-yellow-600';
+    const oscillators = res.oscillators || {};
+    const ma = res.moving_averages || {};
+    setHTML('tv-signals-panel', `
+      <div class="text-lg font-bold ${color}">${rec}</div>
+      <div class="text-gray-500">Oscillators: ${oscillators.RECOMMENDATION || 'N/A'} | MA: ${ma.RECOMMENDATION || 'N/A'}</div>
+      <div class="text-xs">Exchange: ${res.exchange || '?'} (${res.screener || '?'})</div>
+      <div class="mt-2 font-semibold">Oscillators</div>
+      <div class="grid grid-cols-2 gap-1 text-xs">${Object.entries(oscillators.COMPUTE || {}).map(([k, v]) => `<div>${k}: <span class="font-semibold ${v === 'BUY' ? 'text-emerald-600' : v === 'SELL' ? 'text-red-600' : 'text-gray-500'}">${v}</span></div>`).join('')}</div>
+      <div class="mt-2 font-semibold">Moving Averages</div>
+      <div class="grid grid-cols-2 gap-1 text-xs">${Object.entries(ma.COMPUTE || {}).slice(0, 16).map(([k, v]) => `<div>${k}: <span class="font-semibold ${v === 'BUY' ? 'text-emerald-600' : v === 'SELL' ? 'text-red-600' : 'text-gray-500'}">${v}</span></div>`).join('')}</div>
+    `);
+  } catch (e) {
+    setHTML('tv-signals-panel', `<div class="text-red-600">Error: ${e.message}</div>`);
+  }
+}
+
+// ---------------- Teach module ----------------
+let teachBooks = {};
+let teachCurrentBook = null;
+let teachQuiz = [];
+
+async function loadTeachBooks() {
+  try {
+    const res = await getJSON('/api/teach/books');
+    teachBooks = res.books;
+    setHTML('teach-books', Object.entries(teachBooks).map(([id, b]) => `
+      <button class="w-full text-left p-2 rounded hover:bg-gray-100 border ${teachCurrentBook === id ? 'bg-gray-100 border-emerald-500' : 'border-transparent'}" onclick="selectTeachBook('${id}')">
+        <div class="font-semibold">${b.title}</div>
+        <div class="text-xs text-gray-500">${b.author}</div>
+      </button>
+    `).join(''));
+    if (!teachCurrentBook) {
+      setHTML('teach-title', 'Select a book');
+      setHTML('teach-content', '<div class="text-gray-500">Choose a book from the library to learn its principles.</div>');
+    }
+  } catch (e) { console.error(e); }
+}
+
+function selectTeachBook(id) {
+  teachCurrentBook = id;
+  loadTeachBooks();
+  loadTeachLesson(id);
+}
+
+async function loadTeachLesson(id) {
+  try {
+    const res = await getJSON(`/api/teach/lesson/${id}`);
+    setHTML('teach-title', `${res.title} — <span class="text-sm text-gray-500">${res.author}</span>`);
+    setHTML('teach-content', `
+      <div class="text-gray-700">${res.summary}</div>
+      <h4 class="font-semibold mt-3">Key Principles</h4>
+      <ul class="list-disc pl-5 space-y-1">${res.principles.map(p => `<li>${p}</li>`).join('')}</ul>
+      <h4 class="font-semibold mt-3">How to Use</h4>
+      <div class="text-gray-700">${res.how_to_use}</div>
+      <h4 class="font-semibold mt-3">Example</h4>
+      <div class="text-gray-700 italic">${res.example}</div>
+    `);
+    $('teach-quiz').classList.remove('hidden');
+    teachQuiz = res.quiz || [];
+    setHTML('teach-quiz-questions', teachQuiz.map((q, i) => `
+      <div>
+        <div class="font-semibold">${i + 1}. ${q.question}</div>
+        <div class="space-y-1 mt-1">${q.options.map((opt, j) => `
+          <label class="flex items-center gap-2 text-sm">
+            <input type="radio" name="q${i}" value="${j}" class="accent-emerald-600" />
+            ${opt}
+          </label>
+        `).join('')}</div>
+      </div>
+    `).join(''));
+    setHTML('teach-quiz-result', '');
+  } catch (e) { console.error(e); }
+}
+
+function submitTeachQuiz() {
+  let score = 0;
+  teachQuiz.forEach((q, i) => {
+    const sel = document.querySelector(`input[name="q${i}"]:checked`);
+    if (sel && Number(sel.value) === q.answer) score += 1;
+  });
+  const pct = teachQuiz.length ? Math.round((score / teachQuiz.length) * 100) : 0;
+  setHTML('teach-quiz-result', `Score: ${score}/${teachQuiz.length} (${pct}%)`);
+}
+
+// ---------------- Chat / Mentor ----------------
+let chatHistory = [];
+
+function appendChat(role, text) {
+  const el = $('chat-log');
+  const div = document.createElement('div');
+  div.className = role === 'user' ? 'text-right' : 'text-left';
+  div.innerHTML = `<div class="inline-block px-3 py-2 rounded ${role === 'user' ? 'bg-emerald-100 text-emerald-900' : 'bg-white border text-gray-800'} max-w-3/4">${text}</div>`;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+async function sendChat() {
+  const input = $('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  const mode = $('chat-mode').value;
+  appendChat('user', text);
+  input.value = '';
+  try {
+    const res = await getJSON('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: text, mode }),
+    });
+    appendChat('assistant', res.response);
+    if (res.suggested_action) {
+      appendChat('assistant', `<em class="text-gray-500">Suggested action: ${res.suggested_action}</em>`);
+    }
+  } catch (e) {
+    appendChat('assistant', `Error: ${e.message}`);
+  }
+}
+
+function loadChat() {
+  if (chatHistory.length === 0) {
+    appendChat('assistant', 'Welcome to the Mind Chat. I am here to help you think like a trader. What is on your mind?');
+  }
+}
+
+function clearChat() {
+  chatHistory = [];
+  setHTML('chat-log', '');
+  loadChat();
+}
+
+// ---------------- Pine Scripts ----------------
+async function loadPineScripts() {
+  try {
+    const res = await getJSON('/static/pine/scripts.json');
+    setHTML('pine-list', (res.scripts || []).map((s, i) => `
+      <div class="border rounded p-3">
+        <div class="flex justify-between items-start">
+          <div>
+            <div class="font-semibold">${s.name}</div>
+            <div class="text-xs text-gray-500">${s.description}</div>
+            <div class="text-xs text-gray-400">File: ${s.filename}</div>
+          </div>
+          <button class="btn-secondary text-xs" onclick="copyPineCode(${i})">Copy</button>
+        </div>
+        <pre id="pine-code-${i}" class="mt-2 text-xs bg-gray-900 text-green-100 p-3 rounded overflow-x-auto">${s.code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
+      </div>
+    `).join(''));
+    window._pineScripts = res.scripts || [];
+  } catch (e) { console.error(e); setHTML('pine-list', '<div class="text-red-600">Could not load Pine scripts.</div>'); }
+}
+
+function copyPineCode(index) {
+  const code = window._pineScripts[index].code;
+  navigator.clipboard.writeText(code).then(() => alert('Pine code copied to clipboard!'));
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
@@ -415,6 +639,12 @@ document.addEventListener('DOMContentLoaded', () => {
   $('p-save').addEventListener('click', savePlan);
   $('scan-run').addEventListener('click', loadScanner);
   $('al-add').addEventListener('click', addAlert);
+  $('tv-load').addEventListener('click', loadTradingViewWidget);
+  $('tv-signals').addEventListener('click', loadTradingViewSignals);
+  $('teach-quiz-submit').addEventListener('click', submitTeachQuiz);
+  $('chat-send').addEventListener('click', sendChat);
+  $('chat-clear').addEventListener('click', clearChat);
+  $('chat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
   switchTab('dashboard');
   analyze();
 });

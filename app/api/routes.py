@@ -13,13 +13,21 @@ from app.core.indicators import get_indicator_series
 from app.core.journal import Journal
 from app.core.position_sizing import calculate as calculate_size
 from app.core.risk import calculate_risk, risk_reward
+from app.core.chat_store import add as add_chat
+from app.core.chat_store import clear as clear_chat
+from app.core.chat_store import get_history as get_chat_history
+from app.core.mentor import respond as mentor_respond
 from app.core.scoring import score_symbol
 from app.core.sentiment import aggregate_sentiment, analyze_news
+from app.core.teach import get_books, get_lesson
 from app.core.trade_plan import TradePlan as TradePlanRepo
+from app.core.tradingview_ta import get_tradingview_signals
 from app.data.factory import get_provider, list_providers
+from app.data.tradingview import get_tradingview_symbol
 from app.models.schemas import (
     Alert,
     BacktestRequest,
+    ChatMessage,
     JournalEntry,
     OHLCVRequest,
     PositionSizeRequest,
@@ -226,3 +234,53 @@ async def scan(
 @router.get("/news/{symbol}")
 async def news(symbol: str, max_items: int = 10):
     return {"news": analyze_news(symbol, max_items)}
+
+
+@router.get("/tradingview/signals/{symbol}")
+async def tradingview_signals(
+    symbol: str,
+    exchange: str = Query(default=None),
+    screener: str = Query(default=None),
+    interval: str = Query(default="1d"),
+):
+    try:
+        return get_tradingview_signals(symbol, exchange, screener, interval)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.get("/tradingview/widget-symbol")
+async def tradingview_widget_symbol(symbol: str = Query(...), provider: str = Query(default="yfinance")):
+    return {"tradingview_symbol": get_tradingview_symbol(symbol, provider)}
+
+
+@router.get("/teach/books")
+async def teach_books():
+    return {"books": get_books()}
+
+
+@router.get("/teach/lesson/{book_id}")
+async def teach_lesson(book_id: str):
+    return get_lesson(book_id)
+
+
+@router.get("/chat")
+async def chat_history():
+    return {"history": get_chat_history()}
+
+
+@router.post("/chat")
+async def chat(req: ChatMessage):
+    context = {
+        "plan": plan.get(),
+        "journal_stats": journal.stats(),
+    }
+    reply = mentor_respond(req.message, req.mode, context)
+    add_chat("user", req.message, reply)
+    return reply
+
+
+@router.delete("/chat")
+async def chat_clear():
+    clear_chat()
+    return {"ok": True}

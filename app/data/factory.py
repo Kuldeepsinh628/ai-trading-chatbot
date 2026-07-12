@@ -2,6 +2,7 @@ from .angel_one import AngelOneProvider
 from .base import DataProvider
 from .coinbase import CoinbaseProvider
 from .mock import MockProvider
+from .tradingview import TradingViewProvider
 from .upstox import UpstoxProvider
 from .yfinance import YFinanceProvider
 
@@ -11,6 +12,7 @@ _PROVIDERS: dict[str, type[DataProvider]] = {
     "mock": MockProvider,
     "angel_one": AngelOneProvider,
     "upstox": UpstoxProvider,
+    "tradingview": TradingViewProvider,
 }
 
 

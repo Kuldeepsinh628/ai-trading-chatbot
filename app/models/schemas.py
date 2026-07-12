@@ -239,3 +239,13 @@ class WSMessage(BaseModel):
     action: Literal["subscribe", "unsubscribe", "ping", "set_provider"]
     symbol: Optional[str] = None
     provider: Optional[str] = None
+
+
+class ChatMessage(BaseModel):
+    message: str
+    mode: Literal["coach", "mind", "market", "journal"] = Field(default="coach")
+
+
+class ChatResponse(BaseModel):
+    response: str
+    suggested_action: Optional[str] = None
