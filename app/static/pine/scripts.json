@@ -1,0 +1,46 @@
+{
+  "scripts": [
+    {
+      "name": "Position Sizer (Tharp / Elder / Douglas)",
+      "filename": "book_mind_position_sizer.pine",
+      "description": "Risk-based position sizing and R/R visualizer. Enter account, risk %, entry, stop and target.",
+      "code": "//@version=5\nindicator(\"Book Mind Position Sizer\", shorttitle=\"BM Position\", overlay=true)\n\naccount = input.float(100000, \"Account\", group=\"Risk\")\nrisk_pct = input.float(1.0, \"Risk % per trade\", group=\"Risk\")\nentry = input.source(close, \"Entry price\", group=\"Trade\")\nstop = input.float(close * 0.95, \"Stop price\", group=\"Trade\")\ntarget = input.float(close * 1.10, \"Target price\", group=\"Trade\")\n\nrisk_per_share = math.abs(entry - stop)\nrisk_amount = account * risk_pct / 100\nshares = risk_per_share > 0 ? risk_amount / risk_per_share : 0\nrisk_reward = risk_per_share > 0 ? math.abs(target - entry) / risk_per_share : 0\n\nplot(entry, \"Entry\", color=color.new(color.blue, 0), style=plot.style_linebr)\nplot(stop, \"Stop\", color=color.new(color.red, 0), style=plot.style_linebr)\nplot(target, \"Target\", color=color.new(color.green, 0), style=plot.style_linebr)\n\nlabel_text = \"Shares: \" + str.tostring(shares, \"#.##\") + \"\\nRisk: $\" + str.tostring(risk_amount, \"#.##\") + \"\\nR/R: 1:\" + str.tostring(risk_reward, \"#.##\")\nvar label l = na\nif not na(close)\n    l := label.new(bar_index, entry, label_text, color=color.white, textcolor=color.black, style=label.style_label_down, size=size.small)\n    label.delete(l[1])\n"
+    },
+    {
+      "name": "CANSLIM Momentum Screener (O'Neil)",
+      "filename": "canslim_momentum_screener.pine",
+      "description": "Scores CANSLIM momentum: trend, volume and 52-week high proximity.",
+      "code": "//@version=5\nindicator(\"CANSLIM Momentum Screener\", shorttitle=\"CANSLIM\", overlay=false)\n\nsma50 = ta.sma(close, 50)\nsma200 = ta.sma(close, 200)\nvol_avg = ta.sma(volume, 20)\nhigh_52 = ta.highest(close, 252)\n\ntrend = close > sma50 and close > sma200\nvolume_up = volume > vol_avg\nnear_high = close > high_52 * 0.90\n\nscore = (trend ? 1 : 0) + (volume_up ? 1 : 0) + (near_high ? 1 : 0)\nplot(score, \"CANSLIM Score\", color=color.new(color.blue, 0))\nhline(2, \"Strong\", color=color.new(color.green, 0))\nbgcolor(score >= 3 ? color.new(color.green, 80) : score >= 2 ? color.new(color.yellow, 80) : color.new(color.red, 80))\n"
+    },
+    {
+      "name": "Trend Following ATR (Covel / Murphy)",
+      "filename": "trend_following_atr.pine",
+      "description": "SMA trend + ADX strength + ATR trailing stop.",
+      "code": "//@version=5\nindicator(\"Trend Following ATR\", shorttitle=\"TF ATR\", overlay=true)\n\nsma_fast = ta.sma(close, 20)\nsma_slow = ta.sma(close, 50)\natr = ta.atr(14)\nadx = ta.adx(14)\n\nuptrend = sma_fast > sma_slow and adx > 25\ndowntrend = sma_fast < sma_slow and adx > 25\n\ntrailing_stop = uptrend ? close - atr * 2 : close + atr * 2\nplot(sma_fast, \"Fast SMA\", color=color.new(color.blue, 0))\nplot(sma_slow, \"Slow SMA\", color=color.new(color.orange, 0))\nplot(trailing_stop, \"ATR Stop\", color=color.new(color.red, 0), style=plot.style_linebr)\nplotshape(uptrend and ta.crossover(close, sma_fast), \"Buy\", shape.triangleup, location.belowbar, color.green, size=size.small)\nplotshape(downtrend and ta.crossunder(close, sma_fast), \"Sell\", shape.triangledown, location.abovebar, color.red, size=size.small)\n"
+    },
+    {
+      "name": "Breakout VCP (Minervini)",
+      "filename": "breakout_vcp.pine",
+      "description": "Volatility contraction pattern, volume breakout and pivot signal.",
+      "code": "//@version=5\nindicator(\"Breakout VCP Setup\", shorttitle=\"VCP\", overlay=true)\n\nsma50 = ta.sma(close, 50)\nsma200 = ta.sma(close, 200)\nrsi = ta.rsi(close, 14)\nbb = ta.bb(close, 20, 2)\nband_width = (bb.upper - bb.lower) / bb.basis\nvolume_avg = ta.sma(volume, 20)\n\ntrend = close > sma50 and close > sma200\nvcp = band_width < 0.05 and band_width[1] > 0.05\nvolume_break = volume > volume_avg * 1.5\nbreakout = close > ta.highest(high, 20)[1]\n\nbuy = trend and rsi > 50 and rsi < 70 and vcp and volume_break and breakout\nplotshape(buy, \"VCP Buy\", shape.triangleup, location.belowbar, color=color.new(color.green, 0), size=size.small)\nplot(sma50, \"SMA50\", color=color.new(color.blue, 0))\nplot(sma200, \"SMA200\", color=color.new(color.red, 0))\n"
+    },
+    {
+      "name": "Nison Candle Patterns (Nison)",
+      "filename": "nison_candle_patterns.pine",
+      "description": "Detects doji, hammer, shooting star and engulfing patterns.",
+      "code": "//@version=5\nindicator(\"Nison Candle Patterns\", shorttitle=\"Candles\", overlay=true)\n\nbody = math.abs(close - open)\nrange = high - low\ndoji = range > 0 and body / range < 0.1\nhammer = close > open and (open - low) > 2 * body and (high - close) < body\nshooting_star = close < open and (high - open) > 2 * body and (close - low) < body\nbullish_engulfing = close[1] < open[1] and close > open and open <= close[1] and close >= open[1]\nbearish_engulfing = close[1] > open[1] and close < open and open >= close[1] and close <= open[1]\n\nplotshape(doji, \"Doji\", shape.xcross, location.belowbar, color=color.gray, size=size.tiny)\nplotshape(hammer, \"Hammer\", shape.triangleup, location.belowbar, color=color.green, size=size.small)\nplotshape(shooting_star, \"Shooting Star\", shape.triangledown, location.abovebar, color=color.red, size=size.small)\nplotshape(bullish_engulfing, \"Bullish Engulfing\", shape.triangleup, location.belowbar, color=color.new(color.green, 0), size=size.small)\nplotshape(bearish_engulfing, \"Bearish Engulfing\", shape.triangledown, location.abovebar, color=color.new(color.red, 0), size=size.small)\n"
+    },
+    {
+      "name": "Elder Triple Screen (Elder)",
+      "filename": "elder_triple_screen.pine",
+      "description": "Weekly trend + daily MACD histogram + pullback to EMA13 entry.",
+      "code": "//@version=5\nindicator(\"Elder Triple Screen\", shorttitle=\"Triple Screen\", overlay=true)\n\n// Trend on higher timeframe\nhtf_close = request.security(syminfo.tickerid, \"W\", close)\nhtf_ema = request.security(syminfo.tickerid, \"W\", ta.ema(close, 13))\ntrend = htf_close > htf_ema\n\n// Oscillator on current timeframe\nmacd = ta.macd(close, 12, 26, 9)\nmacd_hist = macd[2]\n\n// Entry: pullback to EMA13\nema13 = ta.ema(close, 13)\npullback = close < ema13 and close[1] < ema13[1] and close > ema13 * 0.99\n\nbuy = trend and macd_hist > 0 and pullback\nplot(ema13, \"EMA13\", color=color.new(color.blue, 0))\nplotshape(buy, \"Triple Screen Buy\", shape.triangleup, location.belowbar, color=color.new(color.green, 0), size=size.small)\n"
+    },
+    {
+      "name": "Trading Mind Dashboard (Douglas / Elder / Tharp)",
+      "filename": "trading_mind_dashboard.pine",
+      "description": "On-chart risk budget and discipline reminders.",
+      "code": "//@version=5\nindicator(\"Trading Mind Dashboard\", shorttitle=\"Mind Dashboard\", overlay=false)\n\nvar table mind_table = table.new(position.top_right, 2, 5, bgcolor=color.new(color.black, 10), frame_color=color.gray, frame_width=1)\nif barstate.islast\n    account = input.float(100000, \"Account\")\n    risk_pct = input.float(1.0, \"Risk per trade %\")\n    daily_limit = input.float(2.0, \"Daily loss limit %\")\n    weekly_limit = input.float(6.0, \"Weekly / portfolio heat limit %\")\n    table.cell(mind_table, 0, 0, \"Rule\", text_color=color.white, text_size=size.small)\n    table.cell(mind_table, 1, 0, \"Value\", text_color=color.white, text_size=size.small)\n    table.cell(mind_table, 0, 1, \"Risk per trade\", text_color=color.white, text_size=size.small)\n    table.cell(mind_table, 1, 1, \"$\" + str.tostring(account * risk_pct / 100, \"#.##\"), text_color=color.yellow, text_size=size.small)\n    table.cell(mind_table, 0, 2, \"Daily loss limit\", text_color=color.white, text_size=size.small)\n    table.cell(mind_table, 1, 2, \"$\" + str.tostring(account * daily_limit / 100, \"#.##\"), text_color=color.yellow, text_size=size.small)\n    table.cell(mind_table, 0, 3, \"Portfolio heat limit\", text_color=color.white, text_size=size.small)\n    table.cell(mind_table, 1, 3, \"$\" + str.tostring(account * weekly_limit / 100, \"#.##\"), text_color=color.yellow, text_size=size.small)\n    table.cell(mind_table, 0, 4, \"Reminders\", text_color=color.white, text_size=size.small)\n    table.cell(mind_table, 1, 4, \"Cut losses. Let winners run. Trade the process.\", text_color=color.green, text_size=size.small)\n"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+//@version=5
+indicator("Trend Following ATR", shorttitle="TF ATR", overlay=true)
+
+sma_fast = ta.sma(close, 20)
+sma_slow = ta.sma(close, 50)
+atr = ta.atr(14)
+adx = ta.adx(14)
+
+uptrend = sma_fast > sma_slow and adx > 25
+downtrend = sma_fast < sma_slow and adx > 25
+
+trailing_stop = uptrend ? close - atr * 2 : close + atr * 2
+plot(sma_fast, "Fast SMA", color=color.new(color.blue, 0))
+plot(sma_slow, "Slow SMA", color=color.new(color.orange, 0))
+plot(trailing_stop, "ATR Stop", color=color.new(color.red, 0), style=plot.style_linebr)
+plotshape(uptrend and ta.crossover(close, sma_fast), "Buy", shape.triangleup, location.belowbar, color.green, size=size.small)
+plotshape(downtrend and ta.crossunder(close, sma_fast), "Sell", shape.triangledown, location.abovebar, color.red, size=size.small)

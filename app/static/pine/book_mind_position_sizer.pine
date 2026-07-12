@@ -1,0 +1,23 @@
+//@version=5
+indicator("Book Mind Position Sizer", shorttitle="BM Position", overlay=true)
+
+account = input.float(100000, "Account", group="Risk")
+risk_pct = input.float(1.0, "Risk % per trade", group="Risk")
+entry = input.source(close, "Entry price", group="Trade")
+stop = input.float(close * 0.95, "Stop price", group="Trade")
+target = input.float(close * 1.10, "Target price", group="Trade")
+
+risk_per_share = math.abs(entry - stop)
+risk_amount = account * risk_pct / 100
+shares = risk_per_share > 0 ? risk_amount / risk_per_share : 0
+risk_reward = risk_per_share > 0 ? math.abs(target - entry) / risk_per_share : 0
+
+plot(entry, "Entry", color=color.new(color.blue, 0), style=plot.style_linebr)
+plot(stop, "Stop", color=color.new(color.red, 0), style=plot.style_linebr)
+plot(target, "Target", color=color.new(color.green, 0), style=plot.style_linebr)
+
+label_text = "Shares: " + str.tostring(shares, "#.##") + "\nRisk: $" + str.tostring(risk_amount, "#.##") + "\nR/R: 1:" + str.tostring(risk_reward, "#.##")
+var label l = na
+if not na(close)
+    l := label.new(bar_index, entry, label_text, color=color.white, textcolor=color.black, style=label.style_label_down, size=size.small)
+    label.delete(l[1])

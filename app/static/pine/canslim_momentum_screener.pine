@@ -1,0 +1,16 @@
+//@version=5
+indicator("CANSLIM Momentum Screener", shorttitle="CANSLIM", overlay=false)
+
+sma50 = ta.sma(close, 50)
+sma200 = ta.sma(close, 200)
+vol_avg = ta.sma(volume, 20)
+high_52 = ta.highest(close, 252)
+
+trend = close > sma50 and close > sma200
+volume_up = volume > vol_avg
+near_high = close > high_52 * 0.90
+
+score = (trend ? 1 : 0) + (volume_up ? 1 : 0) + (near_high ? 1 : 0)
+plot(score, "CANSLIM Score", color=color.new(color.blue, 0))
+hline(2, "Strong", color=color.new(color.green, 0))
+bgcolor(score >= 3 ? color.new(color.green, 80) : score >= 2 ? color.new(color.yellow, 80) : color.new(color.red, 80))

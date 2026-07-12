@@ -1,0 +1,19 @@
+//@version=5
+indicator("Breakout VCP Setup", shorttitle="VCP", overlay=true)
+
+sma50 = ta.sma(close, 50)
+sma200 = ta.sma(close, 200)
+rsi = ta.rsi(close, 14)
+bb = ta.bb(close, 20, 2)
+band_width = (bb.upper - bb.lower) / bb.basis
+volume_avg = ta.sma(volume, 20)
+
+trend = close > sma50 and close > sma200
+vcp = band_width < 0.05 and band_width[1] > 0.05
+volume_break = volume > volume_avg * 1.5
+breakout = close > ta.highest(high, 20)[1]
+
+buy = trend and rsi > 50 and rsi < 70 and vcp and volume_break and breakout
+plotshape(buy, "VCP Buy", shape.triangleup, location.belowbar, color=color.new(color.green, 0), size=size.small)
+plot(sma50, "SMA50", color=color.new(color.blue, 0))
+plot(sma200, "SMA200", color=color.new(color.red, 0))
